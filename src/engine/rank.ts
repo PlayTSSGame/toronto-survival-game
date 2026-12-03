@@ -1,4 +1,5 @@
 import type { GameState } from '../types'
+import { daysSurvived } from './highscore'
 
 /**
  * Comedic Toronto rank. Precedence (first match wins):
@@ -31,15 +32,15 @@ export function outcomeTitle(s: GameState): string {
   return 'Endurance victory'
 }
 
-export function shareText(s: GameState, url: string): string {
-  const { cash, sanity, health } = s.stats
-  const cashText = `${cash < 0 ? '-' : ''}$${Math.abs(cash).toLocaleString('en-CA')}`
-  return [
-    `Toronto Survival Simulator: ${computeRank(s)}`,
-    `${outcomeTitle(s)}`,
-    `Cash ${cashText} · Sanity ${sanity}% · Health ${health}%`,
-    `Can you survive Toronto? ${url}`,
-  ].join('\n')
+/** The one-line brag on the share button. Cash never ends a run, so only Sanity or Health is named. */
+export function survivalText(s: GameState, className: string, url: string): string {
+  const days = daysSurvived(s)
+  const span = `${days} day${days === 1 ? '' : 's'}`
+  const who = `as ${className} on Toronto Survival Simulator`
+  const line = s.status === 'lost'
+    ? `I survived ${span} ${who} before my ${s.stats.health <= 0 ? 'Health' : 'Sanity'} ran out!`
+    : `I survived all ${span} ${who}!`
+  return `${line} Can you beat me? ${url}`
 }
 
 export type ShareResult = 'copied' | 'failed'

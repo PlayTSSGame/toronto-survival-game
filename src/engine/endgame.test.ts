@@ -5,7 +5,7 @@ import {
   advanceTurn, applyChoice, beginGame, canChoose, condoThreshold, dailyDrain, evaluateVictory, newGame, TOTAL_TURNS,
 } from './game'
 import { FALLBACK_ENV } from './environment'
-import { computeRank, copyText, shareText } from './rank'
+import { computeRank, copyText, survivalText } from './rank'
 import { parseCharacters, parseEvents } from './validate'
 import type { CharacterClass, Environment, GameState } from '../types'
 
@@ -126,12 +126,12 @@ describe('ranks', () => {
 })
 
 describe('share', () => {
-  it('includes rank, stats and url', () => {
-    const t = shareText({ ...at60({}), status: 'finished', victory: 'endurance', stats: { cash: -20, sanity: 60, health: 70 } }, 'https://x.test/')
-    expect(t).toContain('Overdraft Legend')
-    expect(t).toContain('-$20')
-    expect(t).toContain('Sanity 60%')
-    expect(t).toContain('https://x.test/')
+  it('names the days, character, cause and url', () => {
+    const lost = { ...at60({ stats: { cash: -20, sanity: 0, health: 70 } }), status: 'lost' as const, turn: 24 }
+    expect(survivalText(lost, 'The Mississauga Commuter', 'https://x.test/'))
+      .toBe('I survived 23 days as The Mississauga Commuter on Toronto Survival Simulator before my Sanity ran out! Can you beat me? https://x.test/')
+    expect(survivalText({ ...lost, stats: { cash: 5, sanity: 9, health: 0 }, turn: 2 }, 'X', 'u')).toContain('1 day as X on Toronto Survival Simulator before my Health ran out')
+    expect(survivalText({ ...at60({}), status: 'finished', victory: 'endurance' }, 'X', 'u')).toContain('I survived all 60 days as X')
   })
   it('copies via clipboard API and reports failure when everything is blocked', async () => {
     let got = ''

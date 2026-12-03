@@ -143,7 +143,7 @@ export function renderReport(r: Report): string {
 <header class="top"><div><h1>Survival stats</h1><small>${esc(fmtDay(r.from))} to ${esc(fmtDay(r.to))} · Toronto time · one visit = one browser session</small></div>
 <nav class="pills" aria-label="Range">${pill(7)}${pill(30)}${pill(60)}<a class="quiet" href="/stats?days=${r.days}">Refresh</a><a class="quiet" href="/stats?logout=1">Log out</a></nav></header>
 
-<section class="kpis" aria-label="Totals">${kpi('Visits', 'visit', '#4CC9F0')}${kpi('Runs started', 'start', '#FFD23F')}${kpi('Finished', 'finish', '#2EE6A6')}${kpi('Won', 'win', '#FF6FB5')}${kpi('Endless mode', 'endless', '#A78BFA')}${kpi('Sponsor clicks', 'sponsor_click', '#FF9F43')}</section>
+<section class="kpis" aria-label="Totals">${kpi('Visits', 'visit', '#4CC9F0')}${kpi('Runs started', 'start', '#FFD23F')}${kpi('Finished', 'finish', '#2EE6A6')}${kpi('Won', 'win', '#FF6FB5')}${kpi('Endless mode', 'endless', '#A78BFA')}${kpi('Sponsor clicks', 'sponsor_click', '#FF9F43')}${kpi('Share taps', 'share', '#B8F34A')}</section>
 
 <section class="rates" aria-label="Rates">
 <div class="rate"><div class="num">${pct(t.start, t.visit)}</div><span>of visitors start a run</span></div>

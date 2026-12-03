@@ -18,7 +18,7 @@ const toRequest = async (req: Connect.IncomingMessage): Promise<Request> => {
   for await (const c of req) chunks.push(c as Buffer)
   const body = chunks.length ? Buffer.concat(chunks) : undefined
   const headers = new Headers()
-  for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v)
+  for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string' && !k.startsWith(':')) headers.set(k, v)
   return new Request(`http://localhost${req.originalUrl ?? req.url ?? '/'}`, { method: req.method, headers, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body })
 }
 const send = async (res: import('node:http').ServerResponse, r: Response) => {

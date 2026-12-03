@@ -1,4 +1,5 @@
 /** Decorative motion: drifting background shapes, outcome bursts and win confetti. Deterministic (no Math.random in render). */
+import { createPortal } from 'react-dom'
 
 const COLORS = ['#FFD23F', '#2EE6A6', '#4CC9F0', '#FF6FB5', '#FF3B30']
 const rnd = (i: number, k: number) => {
@@ -89,7 +90,9 @@ export function Burst({ gain, loss, hurtHealth }: { gain: boolean; loss: boolean
 }
 
 export function Confetti() {
-  return (
+  // Rendered on <body>: inside the end card (which animates its transform) "fixed" would mean fixed to the card,
+  // and on a card taller than the screen the pieces would stop and pile up in the middle of it.
+  return createPortal(
     <div className="confetti" aria-hidden="true">
       {Array.from({ length: 46 }, (_, i) => (
         <i
@@ -105,7 +108,8 @@ export function Confetti() {
           } as CSS}
         />
       ))}
-    </div>
+    </div>,
+    document.body,
   )
 }
 

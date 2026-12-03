@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { actForTurn, canChoose, DAYS_PER_ACT, RENT_EVERY, rentForDay, timeLabel, TOTAL_TURNS } from './engine/game'
 import { daysSurvived, loadBest, recordBest } from './engine/highscore'
-import { computeRank, copyText, outcomeTitle, shareText } from './engine/rank'
+import { computeRank, outcomeTitle } from './engine/rank'
 import { track, trackVisit } from './analytics'
 import type { CharacterClass, Environment, FeedSource, Gamble, GameState, PassiveTraits } from './types'
 import { Avatar, Bolt, Coin, Heart, HeroLife, Skyline } from './ui/Art'
 import { Count } from './ui/Count'
 import { Doors } from './ui/Doors'
-import { makeResultPng, saveOrShare } from './ui/shareImage'
+import { ShareCard } from './ui/ShareCard'
 import { SettingsPanel } from './ui/SettingsPanel'
 import { HowToPlay } from './ui/HowToPlay'
 import { useSettings } from './ui/settings'
@@ -205,22 +205,9 @@ function flipLines(g: Gamble, t: PassiveTraits | null | undefined) {
 /** Bests are recorded by the effect in App as the run changes; the end screen only reads them. */
 const loadBestNow = () => loadBest()
 
-function EndCard({ state, onReset, onEndless }: { state: GameState; onReset: () => void; onEndless: () => void }) {
-  const [msg, setMsg] = useState('')
-  const saveImage = async () => {
-    try {
-      const blob = await makeResultPng(state, computeRank(state), outcomeTitle(state), window.location.origin + window.location.pathname)
-      setMsg((await saveOrShare(blob)) === 'shared' ? 'Shared!' : 'Image saved.')
-    } catch {
-      setMsg('Could not create the image on this browser.')
-    }
-  }
+function EndCard({ state, className, onReset, onEndless }: { state: GameState; className: string; onReset: () => void; onEndless: () => void }) {
   const lost = state.status === 'lost'
   const best = loadBestNow()
-  const share = async () => {
-    const text = shareText(state, window.location.origin + window.location.pathname)
-    setMsg((await copyText(text)) === 'copied' ? 'Copied! Go brag.' : 'Could not copy. Select and copy this instead:\n' + text)
-  }
   return (
     <section className={`end ${lost ? 'lost' : 'won'}`}>
       {!lost && <Confetti />}
@@ -240,9 +227,7 @@ function EndCard({ state, onReset, onEndless }: { state: GameState; onReset: () 
       </div>
       {!lost && !state.endless && <button className="key key-yellow wide" onClick={onEndless}>Keep Surviving (Endless Mode)</button>}
       <button className="key key-red wide" onClick={onReset}>{lost ? 'Try again' : 'Play again'}</button>
-      <button className="key key-sky wide" onClick={share}>Copy result</button>
-      <button className="key key-mint wide" onClick={saveImage}>Save image</button>
-      {msg && <p className="toast" role="status">{msg}</p>}
+      <ShareCard state={state} className={className} />
     </section>
   )
 }
@@ -368,7 +353,7 @@ export default function App() {
           </section>
         )}
 
-        {(state?.status === 'lost' || state?.status === 'finished') && <EndCard state={state} onReset={reset} onEndless={() => { track('endless'); keepSurviving() }} />}
+        {(state?.status === 'lost' || state?.status === 'finished') && <EndCard state={state} className={char?.display_name ?? 'a Torontonian'} onReset={reset} onEndless={() => { track('endless'); keepSurviving() }} />}
 
         {state?.status === 'playing' && (
           <section className={`event${state.lastResult && loss ? ' hit' : ''}`} key={`${state.turn}-${state.lastResult ? 'r' : 'q'}`}>

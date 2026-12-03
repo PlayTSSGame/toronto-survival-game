@@ -8,7 +8,7 @@
  */
 import { loginPage, renderReport } from './statsPage.ts'
 
-export const METRICS = ['visit', 'start', 'finish', 'win', 'loss', 'endless', 'sponsor_click'] as const
+export const METRICS = ['visit', 'start', 'finish', 'win', 'loss', 'endless', 'sponsor_click', 'share'] as const
 export type Metric = (typeof METRICS)[number]
 type Counts = Record<Metric, number>
 
@@ -26,8 +26,8 @@ export interface BucketStore {
   write(key: string, data: Bucket, etag?: string): Promise<boolean>
 }
 
-export type TrackEvent = 'visit' | 'start' | 'finish' | 'endless' | 'sponsor_click'
-const EVENTS = new Set<string>(['visit', 'start', 'finish', 'endless', 'sponsor_click'])
+export type TrackEvent = 'visit' | 'start' | 'finish' | 'endless' | 'sponsor_click' | 'share'
+const EVENTS = new Set<string>(['visit', 'start', 'finish', 'endless', 'sponsor_click', 'share'])
 const OUTCOMES = new Set(['endurance', 'asset', 'wealth', 'lost'])
 
 export interface Hit {
@@ -69,7 +69,8 @@ export function applyHit(bucket: Bucket, hit: Hit): Bucket {
     hit.event === 'finish' ? ['finish', hit.kind === 'lost' ? 'loss' : 'win'] : [hit.event]
   const ref = hit.ref ?? 'direct'
   b.refs[ref] ??= zero()
-  for (const m of metrics) { b.totals[m]++; b.refs[ref][m]++ }
+  // `?? 0`: days recorded before a counter was added don't have it yet.
+  for (const m of metrics) { b.totals[m] = (b.totals[m] ?? 0) + 1; b.refs[ref][m] = (b.refs[ref][m] ?? 0) + 1 }
   if (hit.event === 'start' && hit.cls) bump(b.classes, hit.cls)
   if (hit.event === 'finish' && hit.kind) bump(b.outcomes, hit.kind)
   if (hit.event === 'sponsor_click' && hit.name) bump(b.sponsors, hit.name)
@@ -85,10 +86,10 @@ const shardKeys = (d: Date) => Array.from({ length: SHARDS }, (_, i) => `d:${day
 
 function mergeBuckets(a: Bucket, b: Bucket): Bucket {
   const out = structuredClone(a)
-  for (const m of METRICS) out.totals[m] += b.totals[m] ?? 0
+  for (const m of METRICS) out.totals[m] = (out.totals[m] ?? 0) + (b.totals[m] ?? 0)
   for (const [r, c] of Object.entries(b.refs)) {
     out.refs[r] ??= zero()
-    for (const m of METRICS) out.refs[r][m] += c[m] ?? 0
+    for (const m of METRICS) out.refs[r][m] = (out.refs[r][m] ?? 0) + (c[m] ?? 0)
   }
   for (const k of ['classes', 'outcomes', 'sponsors'] as const) {
     for (const [name, v] of Object.entries(b[k])) out[k][name] = (out[k][name] ?? 0) + v
@@ -153,12 +154,12 @@ export async function buildReport(store: BucketStore, days: number, now = new Da
   for (const { day, data } of buckets) {
     if (!data) continue
     report.totals = addCounts(report.totals, data.totals)
-    if (day === report.to) report.today = data.totals
+    if (day === report.to) report.today = addCounts(zero(), data.totals)
     for (const [r, c] of Object.entries(data.refs)) report.refs[r] = addCounts(report.refs[r] ?? zero(), c)
     for (const [k, v] of Object.entries(data.classes)) report.classes[k] = (report.classes[k] ?? 0) + v
     for (const [k, v] of Object.entries(data.outcomes)) report.outcomes[k] = (report.outcomes[k] ?? 0) + v
     for (const [k, v] of Object.entries(data.sponsors)) report.sponsors[k] = (report.sponsors[k] ?? 0) + v
-    report.daily.push({ day, counts: data.totals })
+    report.daily.push({ day, counts: addCounts(zero(), data.totals) })
   }
   return report
 }

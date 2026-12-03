@@ -125,3 +125,17 @@ describe('endpoints', () => {
     expect((await buildReport(store, 9999, NOW)).days).toBe(60)
   })
 })
+
+describe('share counter', () => {
+  it('still reads records saved before the share counter existed', async () => {
+    const store = memoryStore()
+    const old = emptyBucket()
+    delete (old.totals as Partial<typeof old.totals>).share
+    await store.write(`d:${NOW.toISOString().slice(0, 10)}:0`, old)
+    await recordHit(store, { event: 'share', ref: null }, NOW)
+    for (let i = 0; i < 20; i++) await recordHit(store, { event: 'share', ref: null }, NOW)
+    const r = await buildReport(store, 1, NOW)
+    expect(r.totals.share).toBe(21)
+    expect(r.today.share).toBe(21)
+  })
+})

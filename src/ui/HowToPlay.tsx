@@ -1,6 +1,6 @@
 const STEPS: { title: string; body: string }[] = [
   { title: 'Survive 60 Days (Then Unlock Endless Mode)', body: 'Pick 1 of 8 Toronto characters and make daily choices to survive 60 days of winter, TTC delays, and city life, then push into Endless Mode (Day 61+) for maximum survival streaks.' },
-  { title: 'Protect All 3 Bars', body: 'Watch your Cash ($), Sanity (⚡) and Health (❤️). If any single bar drops to 0, your run ends immediately.' },
+  { title: 'Protect All 3 Bars', body: 'Watch your Cash ($), Sanity (⚡) and Health (❤️). If Sanity or Health drops to 0, your run ends immediately. Going into debt drains your Sanity.' },
   { title: 'Pay Rent Every 15 Days & Beat the Clock', body: 'Budget ahead for rent due on Days 15, 30, 45 and 60, and react fast when 10-second Shock Events appear.' },
   { title: 'High Stakes & Bag Items', body: 'Gamble on [HIGH STAKES • 50/50] choices for big comebacks and use items in your Bag to survive tough days.' },
 ]

@@ -6,7 +6,7 @@
 const ENDPOINT = '/api/track'
 const REF_KEY = 'tss.ref'
 
-export type TrackEvent = 'visit' | 'start' | 'finish' | 'endless' | 'sponsor_click'
+export type TrackEvent = 'visit' | 'start' | 'finish' | 'endless' | 'sponsor_click' | 'share'
 
 /** A campus referral code: lowercase letters, digits, dash, underscore, at most 32 characters. */
 export function cleanRef(raw: string | null): string | null {
