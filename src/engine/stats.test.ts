@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { applyHit, buildReport, emptyBucket, handleStats, handleTrack, memoryStore, parseHit, recordHit, sanitizeRef } from '../../server/stats'
+import { applyHit, buildReport, emptyBucket, handleLeaderboard, handleStats, handleTrack, memoryStore, parseHit, recordHit, sanitizeRef } from '../../server/stats'
 import { cleanRef } from '../analytics'
+import type { Standing } from '../schools'
 
 const post = (body: unknown) => new Request('http://x.test/api/track', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) })
 const NOW = new Date('2026-11-16T18:00:00Z')
@@ -126,7 +127,26 @@ describe('endpoints', () => {
   })
 })
 
-describe('share counter', () => {
+describe('campus leaderboard', () => {
+  const get = () => new Request('http://x.test/api/leaderboard')
+  it('counts runs and survival rate per school, all time', async () => {
+    const store = memoryStore()
+    const old = new Date('2026-01-01T12:00:00Z') // far outside any stats range: the board never resets
+    for (const event of ['start', 'start', 'start'] as const) await recordHit(store, { event, ref: null, school: 'tmu' }, old)
+    await recordHit(store, { event: 'finish', ref: null, school: 'tmu', kind: 'endurance' }, old)
+    await recordHit(store, { event: 'finish', ref: null, school: 'tmu', kind: 'lost' }, NOW)
+    await recordHit(store, { event: 'start', ref: null, school: 'yorku' }, NOW)
+    const body = await (await handleLeaderboard(get(), store)).json() as { schools: Standing[] }
+    expect(body.schools).toHaveLength(6)
+    expect(body.schools[0]).toEqual({ id: 'tmu', name: 'TMU', runs: 3, finished: 2, survived: 1, rate: 50 })
+    expect(body.schools[1]).toMatchObject({ id: 'yorku', runs: 1, rate: null })
+    expect((await buildReport(store, 7, NOW)).schools[0].runs).toBe(3)
+  })
+  it('accepts only known schools, on start and finish', () => {
+    expect(parseHit({ event: 'start', school: 'uoft' })?.school).toBe('uoft')
+    expect(parseHit({ event: 'start', school: 'hogwarts' })?.school).toBeUndefined()
+    expect(parseHit({ event: 'visit', school: 'uoft' })?.school).toBeUndefined()
+  })
   it('still reads records saved before the share counter existed', async () => {
     const store = memoryStore()
     const old = emptyBucket()

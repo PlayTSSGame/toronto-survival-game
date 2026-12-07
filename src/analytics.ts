@@ -26,8 +26,7 @@ export function currentRef(): string | null {
   }
 }
 
-export function track(event: TrackEvent, extra: { cls?: string; kind?: string; name?: string } = {}): void {
-  if (import.meta.env.DEV && !import.meta.env.VITE_TRACK_IN_DEV) return
+export function track(event: TrackEvent, extra: { cls?: string; kind?: string; name?: string; school?: string } = {}): void {
   try {
     const body = JSON.stringify({ event, ref: currentRef(), ...extra })
     if (navigator.sendBeacon?.(ENDPOINT, new Blob([body], { type: 'application/json' }))) return

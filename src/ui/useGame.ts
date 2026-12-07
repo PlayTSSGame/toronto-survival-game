@@ -48,10 +48,10 @@ export function useGame() {
       ? ok.events.events_catalog.find((e) => e.event_id === effective.currentEventId) ?? null
       : null
 
-  const start = (classId: string) => {
+  const start = (classId: string, school?: string) => {
     if (!ok) return
     const c = ok.characters.classes.find((x) => x.class_id === classId)
-    if (c) setState(beginGame(newGame(c, Date.now()), ok.events))
+    if (c) setState({ ...beginGame(newGame(c, Date.now()), ok.events), school })
   }
 
   const choose = (key: 'choice_a' | 'choice_b') => {

@@ -8,6 +8,8 @@ import { Avatar, Bolt, Coin, Heart, HeroLife, Skyline } from './ui/Art'
 import { Count } from './ui/Count'
 import { Doors } from './ui/Doors'
 import { ShareCard } from './ui/ShareCard'
+import { Leaderboard, SchoolPicker } from './ui/Campus'
+import { useSchool } from './ui/useSchool'
 import { SettingsPanel } from './ui/SettingsPanel'
 import { HowToPlay } from './ui/HowToPlay'
 import { useSettings } from './ui/settings'
@@ -238,6 +240,7 @@ export default function App() {
   const [showMap, setShowMap] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showHow, setShowHow] = useState(false)
+  const [school, setSchool] = useSchool()
   const [settings, updateSettings] = useSettings()
   const act = state ? ACTS[actForTurn(state.turn) - 1] : ACTS[1]
   const res = state?.lastResult?.delta
@@ -254,16 +257,19 @@ export default function App() {
   const seed = state?.seed
   const victory = state?.victory
   const endless = state?.endless
+  const runSchool = state?.school
   useEffect(() => {
+    // An endless run already counted as a win on day 60; dying later must not count it again as a loss.
+    if (endless) return
     if (seed === undefined || (status !== 'finished' && status !== 'lost')) return
     const kind = status === 'lost' ? 'lost' : victory ?? 'endurance'
-    const id = `${seed}:${endless ? 'e' : 'c'}:${kind}`
+    const id = `${seed}:c:${kind}`
     try {
       if (localStorage.getItem('tss.finished') === id) return
       localStorage.setItem('tss.finished', id)
     } catch { /* count it anyway */ }
-    track('finish', { kind })
-  }, [seed, status, victory, endless])
+    track('finish', { kind, school: runSchool })
+  }, [seed, status, victory, endless, runSchool])
 
   // Keep the personal bests (most days, most cash) up to date as the run changes.
   useEffect(() => { if (state) recordBest(state) }, [state])
@@ -332,10 +338,11 @@ export default function App() {
               </h1>
             </div>
             <p className="sub">60 days. Rent, rush hour and a -15° wind. Who are you?</p>
+            <SchoolPicker value={school} onPick={setSchool} />
             <ul className="classes">
               {characters.map((c, i) => (
                 <li key={c.class_id}>
-                  <button className="pick" style={{ '--theme': themeOf(c.class_id, i) } as React.CSSProperties} onClick={() => { track('start', { cls: c.class_id }); start(c.class_id) }}>
+                  <button className="pick" style={{ '--theme': themeOf(c.class_id, i) } as React.CSSProperties} onClick={() => { track('start', { cls: c.class_id, school: school ?? undefined }); start(c.class_id, school ?? undefined) }}>
                     <span className="pick-face"><Avatar id={c.class_id} size={66} /></span>
                     <span className="pick-body">
                       <strong>{c.display_name}</strong>
@@ -350,6 +357,7 @@ export default function App() {
                 </li>
               ))}
             </ul>
+            <Leaderboard mine={school} />
           </section>
         )}
 

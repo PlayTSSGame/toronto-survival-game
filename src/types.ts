@@ -153,4 +153,6 @@ export interface GameState {
   notice: string | null
   /** Copied from the character at game start (the engine's day-by-day rules need it without the class). */
   traits: PassiveTraits | null
+  /** Campus Battle school chosen when the run started. */
+  school?: string
 }

@@ -138,6 +138,9 @@ export function renderReport(r: Report): string {
   const outRows = Object.entries(r.outcomes).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: OUTCOME_NAMES[k]?.[0] ?? k, value: v, color: OUTCOME_NAMES[k]?.[1] }))
   const sponsorRows = Object.entries(r.sponsors).sort((a, b) => b[1] - a[1]).map(([name, v]) => ({ name, value: v, color: '#4CC9F0' }))
 
+  const schoolRows = r.schools.filter((s) => s.runs || s.finished)
+    .map((s) => ({ name: s.name, value: s.runs, sub: `${s.finished} finished · ${s.survived} survived · ${s.rate === null ? 'no rate yet' : `${s.rate}% survival`}`, color: '#2EE6A6' }))
+
   const pill = (n: number) => `<a href="/stats?days=${n}"${r.days === n ? ' class="on"' : ''}>${n} days</a>`
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#121212"><title>TSS stats</title><style>${CSS}${DASH_CSS}</style></head><body><div class="wrap">
 <header class="top"><div><h1>Survival stats</h1><small>${esc(fmtDay(r.from))} to ${esc(fmtDay(r.to))} · Toronto time · one visit = one browser session</small></div>
@@ -157,6 +160,7 @@ export function renderReport(r: Report): string {
 
 <div class="grid">
 <section class="card" style="--accent:var(--pink)"><h2>Campus referrals <small>?ref= codes</small></h2>${bars(refRows, 'No visits yet.')}</section>
+<section class="card" style="--accent:var(--mint)"><h2>Campus battle <small>all time</small></h2>${bars(schoolRows, 'No campus runs yet.')}</section>
 <section class="card" style="--accent:var(--yellow)"><h2>Characters picked</h2>${bars(classRows, 'No runs started yet.')}</section>
 <section class="card" style="--accent:var(--mint)"><h2>How runs end</h2>${bars(outRows, 'No finished runs yet.')}</section>
 <section class="card" style="--accent:var(--sky)"><h2>Sponsor clicks <small>by name</small></h2>${bars(sponsorRows, 'No sponsor clicks yet.')}</section>

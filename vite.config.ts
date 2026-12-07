@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Connect } from 'vite'
-import { handleStats, handleTrack, memoryStore } from './server/stats.ts'
+import { handleLeaderboard, handleStats, handleTrack, memoryStore } from './server/stats.ts'
 import { handleTransit } from './server/transit.ts'
 
 // https://vite.dev/config/
@@ -27,22 +27,25 @@ const send = async (res: import('node:http').ServerResponse, r: Response) => {
   res.end(Buffer.from(await r.arrayBuffer()))
 }
 const trackMiddleware: Connect.NextHandleFunction = async (req, res) => send(res, await handleTrack(await toRequest(req), localStats))
+const leaderboardMiddleware: Connect.NextHandleFunction = async (req, res) => send(res, await handleLeaderboard(await toRequest(req), localStats))
 const statsMiddleware: Connect.NextHandleFunction = async (req, res) => send(res, await handleStats(await toRequest(req), localStats, process.env.STATS_PASSWORD ?? 'local'))
 
 export default defineConfig({
   plugins: [
     react(),
     {
-      // Serve /api/transit, /api/track and /stats in `npm run dev` / `npm run preview` like the deployed functions do.
+      // Serve /api/transit, /api/track, /api/leaderboard and /stats in `npm run dev` / `npm run preview` like the deployed functions do.
       name: 'tss-local-functions',
       configureServer(server) {
         server.middlewares.use('/api/transit', transitMiddleware)
         server.middlewares.use('/api/track', trackMiddleware)
+        server.middlewares.use('/api/leaderboard', leaderboardMiddleware)
         server.middlewares.use('/stats', statsMiddleware)
       },
       configurePreviewServer(server) {
         server.middlewares.use('/api/transit', transitMiddleware)
         server.middlewares.use('/api/track', trackMiddleware)
+        server.middlewares.use('/api/leaderboard', leaderboardMiddleware)
         server.middlewares.use('/stats', statsMiddleware)
       },
     },

@@ -6,6 +6,7 @@
  * Storage is behind a small interface so the same logic runs on Netlify Blobs in production,
  * in memory under `npm run dev` / `npm run preview`, and in the tests.
  */
+import { SCHOOLS, isSchool, type SchoolId, type Standing } from '../src/schools.ts'
 import { loginPage, renderReport } from './statsPage.ts'
 
 export const METRICS = ['visit', 'start', 'finish', 'win', 'loss', 'endless', 'sponsor_click', 'share'] as const
@@ -36,6 +37,7 @@ export interface Hit {
   cls?: string
   kind?: string
   name?: string
+  school?: SchoolId
 }
 
 const zero = (): Counts => Object.fromEntries(METRICS.map((m) => [m, 0])) as Counts
@@ -57,6 +59,7 @@ export function parseHit(body: unknown): Hit | null {
   if (typeof b.cls === 'string' && /^CLASS_\d{3}_[A-Z_]{1,40}$/.test(b.cls)) hit.cls = b.cls
   if (typeof b.kind === 'string' && OUTCOMES.has(b.kind)) hit.kind = b.kind
   if (typeof b.name === 'string' && /^[\w .&'-]{1,40}$/.test(b.name)) hit.name = b.name
+  if (isSchool(b.school) && (hit.event === 'start' || hit.event === 'finish')) hit.school = b.school
   if (hit.event === 'finish' && !hit.kind) return null
   return hit
 }
@@ -97,15 +100,43 @@ function mergeBuckets(a: Bucket, b: Bucket): Bucket {
   return out
 }
 
-/** Records one anonymous hit. Retries (with a different shard) when another player wrote at the same moment. */
-export async function recordHit(store: BucketStore, hit: Hit, now = new Date()): Promise<boolean> {
-  const keys = shardKeys(now)
+async function writeShard(store: BucketStore, keys: string[], hit: Hit): Promise<boolean> {
   for (let i = 0; i < 12; i++) {
-    const key = keys[Math.floor(Math.random() * SHARDS)]
+    const key = keys[Math.floor(Math.random() * keys.length)]
     const { data, etag } = await store.read(key)
     if (await store.write(key, applyHit(data ?? emptyBucket(), hit), data ? etag : undefined)) return true
   }
   return false
+}
+
+/** Campus totals never reset, so they live apart from the daily records: a few shards, filed by school id. */
+const SCHOOL_KEYS = Array.from({ length: 8 }, (_, i) => `schools:${i}`)
+
+/** Records one anonymous hit. Retries (with a different shard) when another player wrote at the same moment. */
+export async function recordHit(store: BucketStore, hit: Hit, now = new Date()): Promise<boolean> {
+  const daily = await writeShard(store, shardKeys(now), hit)
+  if (hit.school) await writeShard(store, SCHOOL_KEYS, { event: hit.event, ref: hit.school, kind: hit.kind })
+  return daily
+}
+
+/** Every school, busiest first. */
+export async function buildStandings(store: BucketStore): Promise<Standing[]> {
+  const parts = (await Promise.all(SCHOOL_KEYS.map((k) => store.read(k)))).map((r) => r.data).filter((x): x is Bucket => !!x)
+  const all = parts.reduce(mergeBuckets, emptyBucket())
+  return SCHOOLS.map(({ id, name }) => {
+    const c = all.refs[id] ?? zero()
+    const finished = c.finish ?? 0
+    const survived = c.win ?? 0
+    return { id, name, runs: c.start ?? 0, finished, survived, rate: finished ? Math.round((survived / finished) * 100) : null }
+  }).sort((a, b) => b.runs - a.runs || (b.rate ?? -1) - (a.rate ?? -1))
+}
+
+/** Public: school totals only. Netlify's CDN holds each answer for a minute, so visitors don't each hit storage. */
+export async function handleLeaderboard(req: Request, store: BucketStore): Promise<Response> {
+  if (req.method !== 'GET') return new Response('GET only', { status: 405 })
+  return Response.json({ schools: await buildStandings(store) }, {
+    headers: { 'cache-control': 'public, max-age=30', 'netlify-cdn-cache-control': 'public, s-maxage=60' },
+  })
 }
 
 export async function handleTrack(req: Request, store: BucketStore, now = new Date()): Promise<Response> {
@@ -132,6 +163,8 @@ export interface Report {
   outcomes: Record<string, number>
   sponsors: Record<string, number>
   daily: { day: string; counts: Counts }[]
+  /** All-time campus totals (not limited to the chosen range). */
+  schools: Standing[]
 }
 
 function addCounts(a: Counts, b: Counts): Counts {
@@ -145,7 +178,7 @@ export async function buildReport(store: BucketStore, days: number, now = new Da
   const keys = Array.from({ length: n }, (_, i) => new Date(now.getTime() - i * 86_400_000))
   const report: Report = {
     days: n, from: dayKey(keys[n - 1]), to: dayKey(keys[0]), totals: zero(), today: zero(),
-    refs: {}, classes: {}, outcomes: {}, sponsors: {}, daily: [],
+    refs: {}, classes: {}, outcomes: {}, sponsors: {}, daily: [], schools: await buildStandings(store),
   }
   const buckets = await Promise.all(keys.map(async (d) => {
     const parts = (await Promise.all(shardKeys(d).map((k) => store.read(k)))).map((r) => r.data).filter((x): x is Bucket => !!x)

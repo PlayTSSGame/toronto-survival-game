@@ -318,3 +318,21 @@ html.contrast .ticker { background: #000; border-color: #fff; }
 .share-text button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--yellow); cursor: pointer; }
 .share-text button:hover { background: rgba(255,255,255,.1); }
 .share-text button:focus-visible { outline: 3px solid var(--sky); }
+
+.schools { border: 0; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.schools legend { width: 100%; text-align: center; margin-bottom: 8px; font-family: var(--display); font-size: 18px; color: var(--yellow); }
+.schools label { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 3px solid #fff; border-radius: 99px; background: var(--card); font-weight: 900; font-size: 13px; cursor: pointer; }
+.schools label.on { background: var(--yellow); color: var(--ink); border-color: var(--ink); }
+.schools input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.schools label:focus-within { outline: 3px solid var(--sky); outline-offset: 2px; }
+.schools p { width: 100%; margin: 0; text-align: center; font-size: 12px; opacity: .8; }
+
+.board { margin-top: 22px; padding: 14px 12px; background: var(--card); border: 3px solid #fff; border-radius: 22px; text-align: center; }
+.board h2 { margin: 0 0 8px; font-family: var(--display); font-weight: 400; color: var(--yellow); }
+.board table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.board th, .board td { padding: 8px 4px; border-bottom: 2px solid #34344A; text-align: right; }
+.board th:first-child { text-align: left; }
+.board thead th { font-size: 11px; text-transform: uppercase; opacity: .7; }
+.board tr.mine { color: var(--mint); }
+.board small { display: block; font-size: 11px; opacity: .7; }
+.board .note { margin: 10px 0 0; font-size: 11px; opacity: .7; }
