@@ -131,11 +131,11 @@ export async function buildStandings(store: BucketStore): Promise<Standing[]> {
   }).sort((a, b) => b.runs - a.runs || (b.rate ?? -1) - (a.rate ?? -1))
 }
 
-/** Public: school totals only. Netlify's CDN holds each answer for a minute, so visitors don't each hit storage. */
+/** Public: school totals only. Netlify's CDN holds each answer for 10 seconds, so visitors don't each hit storage. */
 export async function handleLeaderboard(req: Request, store: BucketStore): Promise<Response> {
   if (req.method !== 'GET') return new Response('GET only', { status: 405 })
   return Response.json({ schools: await buildStandings(store) }, {
-    headers: { 'cache-control': 'public, max-age=30', 'netlify-cdn-cache-control': 'public, s-maxage=60' },
+    headers: { 'cache-control': 'public, max-age=10', 'netlify-cdn-cache-control': 'public, s-maxage=10' },
   })
 }
 
